@@ -1,9 +1,10 @@
 // Vuelo 3D: el scroll mueve la camara por el mundo. Solo transform y opacity.
-const vuelo = document.querySelector('.vuelo');
-const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (vuelo && !sinMovimiento) iniciar();
+// iniciar(vuelo) devuelve la funcion que lo deshace por completo.
+export function iniciar(vuelo) {
+  if (!vuelo || matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
 
-function iniciar() {
+  const ac = new AbortController();
+  const { signal } = ac;
   const $$ = (s) => [...vuelo.querySelectorAll(s)];
   const escena = vuelo.querySelector('.escena');
   const mundo = vuelo.querySelector('.mundo');
@@ -11,15 +12,18 @@ function iniciar() {
   const final = vuelo.querySelector('.final-pag');
   const piso = vuelo.querySelector('.piso');
   const tactil = matchMedia('(pointer: coarse)').matches;
-  // En movil: solo 4 objetos de paso.
-  if (matchMedia('(max-width: 759px)').matches) $$('.obj').forEach((el, i) => { if (![1, 3, 6, 8].includes(i)) el.parentNode.removeChild(el); });
-  const objs = $$('.obj').map((el) => ({ el, z: +el.dataset.z, o: -1, d: true }));
-  const banners = $$('.banner').map((el, i) => ({ el, i: i + 1, lado: i % 2 ? 1 : -1, o: -1, vis: true, pe: true }));
+  const mq = matchMedia('(max-width: 759px)');
+  // En movil: solo 4 objetos de paso (los demas se ocultan; React sigue siendo dueno de los nodos).
+  const todos = $$('.obj');
+  const quitados = mq.matches ? todos.filter((_, i) => ![1, 3, 6, 8].includes(i)) : [];
+  quitados.forEach((el) => { el.style.display = 'none'; });
+  const objs = todos.filter((el) => !quitados.includes(el)).map((el) => ({ el, z: +el.dataset.z, o: -1, d: true }));
+  const banners = $$('.banner').map((el, i) => ({ el, i: i + 1, lado: i % 2 ? 1 : -1, o: -1, vis: true, pe: true, imgs: [...el.querySelectorAll('img')], cargado: false }));
+  const fotosFinal = { imgs: [...final.querySelectorAll('img')], cargado: false };
 
   const A = 0.16, C = 0.80, E = 0.95, FIN = 9000, PASO = 1800;
   const U = [0.15, 0.34, 0.52, 0.70]; // posicion (en B) de cada detencion
-  const mq = matchMedia('(max-width: 759px)');
-  let D, off, top, rango, cw, movil, claves, tangentes;
+  let D, off, top, rango, cw, movil, claves, tangentes, finalO = '';
 
   // Camara: curva monotona cubica (Fritsch-Carlson) con tramos lentos ante cada banner.
   function trazado() {
@@ -68,6 +72,17 @@ function iniciar() {
   const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
   const lejos = (rel) => (movil ? lim((3700 - rel) / 1500) : lim((6200 - rel) / 3000));
   const mostrar = (o, on) => { if (o.d !== on) { o.d = on; o.el.style.display = on ? '' : 'none'; } };
+
+  // Fotos del vuelo: lazy hasta que la camara se acerca; entonces carga inmediata y decodificada,
+  // para que el banner no llegue vacio (un <img lazy> transformado u oculto puede no cargar a tiempo).
+  function adelantar(g) {
+    g.cargado = true;
+    for (const img of g.imgs) {
+      img.loading = 'eager';
+      const dec = () => img.decode && img.decode().catch(() => {});
+      img.complete ? dec() : img.addEventListener('load', dec, { once: true, signal });
+    }
+  }
 
   // Progreso suavizado (lerp independiente de FPS) y muelle del raton.
   let obj = 0, p = 0, anchoM = 0, altoM = 0, visible = false;
@@ -125,8 +140,9 @@ function iniciar() {
 
     const lf = lejos(FIN - cam);
     const of = lf.toFixed(3);
-    if (of !== final._o) { final._o = of; final.style.opacity = of; }
+    if (of !== finalO) { finalO = of; final.style.opacity = of; }
     mostrar(sFinal, lf > 0);
+    if (!fotosFinal.cargado && FIN - cam < PASO * 3) adelantar(fotosFinal);
     for (const ob of objs) {
       const rel = -ob.z - cam;
       const o = rel < -800 ? 0 : lejos(rel);
@@ -135,6 +151,7 @@ function iniciar() {
     const r0 = D - 120;
     for (const b of banners) {
       const rel = PASO * b.i - cam;
+      if (!b.cargado && rel < PASO * 2.2) adelantar(b);
       const o = lejos(rel) * lim((rel - (r0 - 240)) / 240);
       if (Math.abs(o - b.o) > 0.004 || (o === 0) !== (b.o === 0)) {
         b.o = o; b.el.style.opacity = o.toFixed(3);
@@ -158,29 +175,24 @@ function iniciar() {
     ultimo = performance.now();
     raf = requestAnimationFrame(bucle);
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else despertar(); });
-  addEventListener('scroll', despertar, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else despertar(); }, { signal });
+  addEventListener('scroll', despertar, { passive: true, signal });
 
   // La escena solo "vuela" (will-change) mientras esta en pantalla; fuera, el bucle duerme.
-  new IntersectionObserver(([en]) => {
+  const io = new IntersectionObserver(([en]) => {
     visible = en.isIntersecting;
     escena.classList.toggle('volando', visible);
     if (visible) { p = obj = lim((scrollY - top) / rango); despertar(); }
     else { cancelAnimationFrame(raf); raf = 0; }
-  }, { rootMargin: '200px 0px' }).observe(vuelo);
-
-  // Imagenes: decodificarlas antes de que lleguen.
-  $$('img').forEach((img) => {
-    const dec = () => img.decode && img.decode().catch(() => {});
-    img.complete ? dec() : img.addEventListener('load', dec, { once: true });
-  });
+  }, { rootMargin: '200px 0px' });
+  io.observe(vuelo);
 
   addEventListener('pointermove', (ev) => {
     if (ev.pointerType !== 'mouse') return;
     raton.tx = (ev.clientX / innerWidth - 0.5) * 2;
     raton.ty = (ev.clientY / innerHeight - 0.5) * 2;
     despertar();
-  }, { passive: true });
+  }, { passive: true, signal });
 
   // Foco por teclado: llevar el scroll al progreso donde el banner esta de frente.
   const irA = (prog) => {
@@ -188,15 +200,27 @@ function iniciar() {
     scrollTo({ top: y, behavior: 'instant' });
     requestAnimationFrame(() => scrollTo({ top: y, behavior: 'instant' }));
   };
-  banners.forEach((b, k) => b.el.addEventListener('focusin', () => irA(A + (C - A) * U[k])));
-  portada.addEventListener('focusin', () => irA(0));
+  banners.forEach((b, k) => b.el.addEventListener('focusin', () => irA(A + (C - A) * U[k]), { signal }));
+  portada.addEventListener('focusin', () => irA(0), { signal });
 
   medir();
   addEventListener('resize', () => {
     // barra del navegador en movil: si solo cambia la altura poco, no re-medir
     if ((tactil || mq.matches) && innerWidth === anchoM && Math.abs(innerHeight - altoM) < 140) return;
     medir(); despertar();
-  });
-  addEventListener('load', () => { medir(); despertar(); });
+  }, { signal });
+  addEventListener('load', () => { medir(); despertar(); }, { signal });
   p = obj = lim((scrollY - top) / rango);
+
+  return () => {
+    ac.abort();
+    io.disconnect();
+    cancelAnimationFrame(raf);
+    raf = 0;
+    escena.classList.remove('volando');
+    // deja los nodos limpios por si React los reutiliza (doble montaje)
+    for (const el of [mundo, piso, portada, final, ...todos, ...banners.map((b) => b.el)]) {
+      el.style.transform = el.style.opacity = el.style.display = el.style.pointerEvents = '';
+    }
+  };
 }

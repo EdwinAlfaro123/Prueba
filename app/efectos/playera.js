@@ -1,7 +1,4 @@
 // Playera de partículas: se deshace con el puntero y vuelve a formarse.
-const escena = document.getElementById('escena');
-const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const movil = matchMedia('(max-width: 759px), (pointer: coarse)').matches;
 
 /* ---------- geometría 2D de la playera ---------- */
 const T = 0.34, R = 0.6; // grosor y radio de inflado
@@ -82,8 +79,7 @@ const PAL = { rosa: [238, 174, 180], coral: [209, 114, 121], blanco: [255, 255, 
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-const cede = () => new Promise(r => self.requestIdleCallback ? requestIdleCallback(r, { timeout: 40 }) : setTimeout(r, 0));
-async function construir(N) {
+async function construir(N, cede, abortado) {
   const campo = [crearCampo(false), crearCampo(true)];
   const home = [], col = [], nor = [], rnd = [];
   const E = 0.01;
@@ -143,7 +139,7 @@ async function construir(N) {
   const resto = N - home.length / 3;
   let t0 = performance.now(), it = 0;
   for (let i = 0; i < resto;) {
-    if ((++it & 255) === 0 && performance.now() - t0 > 8) { await cede(); t0 = performance.now(); }
+    if ((++it & 255) === 0 && performance.now() - t0 > 8) { await cede(); if (abortado()) return null; t0 = performance.now(); }
     const back = i & 1, x = bb[0] + Math.random() * (bb[1] - bb[0]), y = bb[2] + Math.random() * (bb[3] - bb[2]);
     if (!campo[back].dentro(x, y)) continue;
     const u = sstep(-1.5, 0.3, y), r = Math.random();
@@ -159,20 +155,37 @@ async function construir(N) {
 }
 
 /* ---------- escena ---------- */
-function mostrarFallback() { escena.classList.remove('listo'); }
+export function iniciar(escena) {
+  const ac = new AbortController(), { signal } = ac;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const movil = matchMedia('(max-width: 759px), (pointer: coarse)').matches;
+  let raf = 0, renderer, geo, material, lienzo, ro, io, escritorio;
+  const mostrarFallback = () => escena.classList.remove('listo');
+  const abortado = () => signal.aborted;
+  // espera que se resuelve también al limpiar (después se comprueba la señal)
+  const esperar = (arranca, cancela) => new Promise(r => {
+    if (signal.aborted) return r();
+    const id = arranca(r);
+    signal.addEventListener('abort', () => { cancela(id); r(); }, { once: true });
+  });
+  const cede = () => esperar(
+    r => self.requestIdleCallback ? requestIdleCallback(r, { timeout: 40 }) : setTimeout(r, 0),
+    id => self.requestIdleCallback ? cancelIdleCallback(id) : clearTimeout(id));
+  const cuadros = () => esperar(r => requestAnimationFrame(() => { raf = requestAnimationFrame(r); }), () => cancelAnimationFrame(raf));
+  const alCargar = () => esperar(r => addEventListener('load', r, { once: true, signal }), () => {});
 
-async function iniciar() {
+  async function run() {
   // el SVG de respaldo se ve mientras tanto: tras el primer pintado y en reposo
-  if (movil && document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
-  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-  await cede();
+  if (movil && document.readyState !== 'complete') { await alCargar(); if (abortado()) return; }
+  await cuadros(); if (abortado()) return;
+  await cede(); if (abortado()) return;
   let THREE;
-  try { THREE = await import('three'); } catch { return mostrarFallback(); }
+  try { THREE = await import('./three-minimo.js'); } catch { return mostrarFallback(); }
+  if (abortado()) return;
   const N = movil ? 9000 : 45000;
-  const lienzo = document.createElement('canvas');
+  lienzo = document.createElement('canvas');
   lienzo.setAttribute('role', 'img');
   lienzo.setAttribute('aria-label', 'Playera en tres dimensiones hecha de partículas. Se deshace cuando pasas el cursor por encima y se vuelve a formar.');
-  let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !movil, alpha: true, powerPreference: 'high-performance' });
   } catch { return mostrarFallback(); }
@@ -182,14 +195,15 @@ async function iniciar() {
   renderer.setClearColor(0x000000, 0);
 
   const fov = 30;
-  const escritorio = matchMedia('(min-width: 900px)');
+  escritorio = matchMedia('(min-width: 900px)');
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 50);
   const scene = new THREE.Scene();
   const modelo = new THREE.Group();
   scene.add(modelo);
 
-  const d = await construir(N);
-  const geo = new THREE.BufferGeometry();
+  const d = await construir(N, cede, abortado);
+  if (abortado() || !d) return;
+  geo = new THREE.BufferGeometry();
   const pos = new Float32Array(d.home);
   const attrPos = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', attrPos);
@@ -199,7 +213,7 @@ async function iniciar() {
   geo.setAttribute('aRand', new THREE.BufferAttribute(d.rnd, 2));
   const n = d.n;
 
-  const material = new THREE.ShaderMaterial({
+  material = new THREE.ShaderMaterial({
     uniforms: { uSize: { value: 0.0163 * Math.sqrt(45000 / n) * (movil ? 1.6 : 1.45) }, uScale: { value: 600 } },
     alphaToCoverage: !movil,
     vertexShader: `
@@ -373,8 +387,10 @@ async function iniciar() {
   ajustar(true);
   if (!lienzo.isConnected) escena.appendChild(lienzo);
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch {}
+  if (abortado()) return;
   escena.classList.add('listo');
-  new ResizeObserver(() => ajustar()).observe(escena);
+  ro = new ResizeObserver(() => ajustar());
+  ro.observe(escena);
 
   if (quieto) { dibujar(); return; }
 
@@ -390,10 +406,10 @@ async function iniciar() {
     hit.on = true; ptr.sobre = true;
     return true;
   };
-  hero.addEventListener('pointermove', mover);
+  hero.addEventListener('pointermove', mover, { signal });
   const salir = () => { hit.on = false; ptr.sobre = false; hit.vx = hit.vy = 0; };
-  hero.addEventListener('pointerleave', salir);
-  hero.addEventListener('pointercancel', salir);
+  hero.addEventListener('pointerleave', salir, { signal });
+  hero.addEventListener('pointercancel', salir, { signal });
   let toque = null;
   hero.addEventListener('pointerup', e => {
     if (e.pointerType !== 'mouse') {
@@ -406,14 +422,14 @@ async function iniciar() {
       toque = null;
       salir();
     }
-  });
+  }, { signal });
   hero.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse') { toque = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp }; return; }
     if (!mover(e)) return;
     modelo.updateMatrixWorld();
     const p = proyectar();
     explotar(p ? p[0] : 0, p ? p[1] : 0);
-  });
+  }, { signal });
 
   /* bucle */
   desordenar(false);
@@ -425,12 +441,12 @@ async function iniciar() {
     else if (nivel === 3) geo.setDrawRange(0, Math.floor(n * 0.6));
   };
   function cuadro(ahora) {
-    if (!visible || document.hidden) { corriendo = false; return; }
+    if (signal.aborted || !visible || document.hidden) { corriendo = false; return; }
     // calidad adaptativa: media de 45 cuadros del rAF
     const raw = ahora - prev; prev = ahora;
     if (raw < 200 && nivel < 3 && ++cnt > 5) { suma += raw; if (cnt === 50) { if (suma / 45 > 22) bajar(); else suma = cnt = 0; } }
     const activo = hit.on || hayActivas;
-    if (movil && !activo && (par ^= 1)) { requestAnimationFrame(cuadro); return; }
+    if (movil && !activo && (par ^= 1)) { raf = requestAnimationFrame(cuadro); return; }
     const dt = Math.min((ahora - ultimo) / 1000 || 0.016, 1 / 30);
     ultimo = ahora; reloj += dt;
     const ry = Math.sin(reloj * 0.55) * 0.436;
@@ -441,12 +457,26 @@ async function iniciar() {
     modelo.updateMatrixWorld();
     actualizar(dt, reloj);
     renderer.render(scene, camera);
-    requestAnimationFrame(cuadro);
+    raf = requestAnimationFrame(cuadro);
   }
-  const arrancar = () => { if (corriendo || !visible || document.hidden) return; corriendo = true; ultimo = prev = performance.now(); suma = cnt = 0; requestAnimationFrame(cuadro); };
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; arrancar(); }).observe(escena);
-  document.addEventListener('visibilitychange', arrancar);
+  const arrancar = () => { if (corriendo || !visible || document.hidden) return; corriendo = true; ultimo = prev = performance.now(); suma = cnt = 0; raf = requestAnimationFrame(cuadro); };
+  io = new IntersectionObserver(es => { visible = es[0].isIntersecting; arrancar(); });
+  io.observe(escena);
+  document.addEventListener('visibilitychange', arrancar, { signal });
   arrancar();
-}
+  }
 
-iniciar().catch(mostrarFallback);
+  run().catch(() => { if (!abortado()) mostrarFallback(); });
+
+  return () => {
+    ac.abort();
+    cancelAnimationFrame(raf);
+    ro?.disconnect();
+    io?.disconnect();
+    geo?.dispose();
+    material?.dispose();
+    if (renderer) { renderer.dispose(); renderer.forceContextLoss(); }
+    lienzo?.remove();
+    mostrarFallback();
+  };
+}

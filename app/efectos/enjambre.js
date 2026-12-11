@@ -1,11 +1,12 @@
-import { foto } from './datos.js';
+import { foto } from '../datos.js';
 
-const main = document.getElementById('main');
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) init();
-
-function init() {
+/* iniciar(main): motor imperativo. Solo AÑADE nodos propios (marcos, canvas, svg) y atributos; la limpieza los quita y deja el DOM como lo dejó React. */
+export function iniciar(main) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  const ac = new AbortController(), signal = ac.signal, on = { signal };
+  const creados = [], figs = [];
   const mob = matchMedia('(max-width: 759px)').matches;
-  const arts = [...main.querySelectorAll('.anio')];
+  const arts = [...main.querySelectorAll('.anio')].map((el) => ({ el }));
   const side = main.querySelector('.anios');
   const links = [...side.querySelectorAll('a')];
   const cierre = main.querySelector('.cierre');
@@ -23,16 +24,19 @@ function init() {
   let W = innerWidth, VH = innerHeight;
 
   main.classList.add('build');
-  main.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="cur" viewBox="-1 -1 15 23"><path d="${PATH}"/></symbol></svg>`);
+  const defs = document.createElement('div');
+  defs.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="cur" viewBox="-1 -1 15 23"><path d="${PATH}"/></symbol></svg>`;
+  const svg = defs.firstChild; main.prepend(svg); creados.push(svg);
 
   /* ---------- Construcción de cada año ---------- */
-  arts.forEach((art, idx) => {
+  arts.forEach((a, idx) => {
+    const art = a.el;
     const anio = art.dataset.anio, key = art.dataset.bg;
     const titulo = art.querySelector('.t').textContent, resumen = art.querySelector('p').textContent;
     const [c0, r0, ar0] = CFG[art.dataset.l];
     const cols = mob ? 2 : c0, rows = mob ? 3 : r0, ar = mob ? .95 : ar0, IW = mob ? 800 : 1600;
-    const url = art.url = foto(art.dataset.foto, IW, Math.round(IW / ar));
-    art.querySelectorAll('figure').forEach((f) => { const im = f.querySelector('img'); if (im) { f.setAttribute('role', 'img'); f.setAttribute('aria-label', im.alt); im.remove(); } });
+    const url = a.url = foto(art.dataset.foto, IW, Math.round(IW / ar));
+    art.querySelectorAll('figure').forEach((f) => { const im = f.querySelector('img'); if (im) { f.setAttribute('role', 'img'); f.setAttribute('aria-label', im.alt); figs.push(f); } });
     let tiles = '';
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const rad = mob ? '0' : [r === 0 && c === 0, r === 0 && c === cols - 1, r === rows - 1 && c === cols - 1, r === rows - 1 && c === 0].map((q) => (q ? '4px' : '0')).join(' ');
@@ -46,12 +50,12 @@ function init() {
       <div class="bloque"><div class="tit">${titulo.split(' ').map((w) => `<span class="pz">${w}</span>`).join('')}</div>
       <p class="res pz">${resumen}</p></div></div>
       <div class="foto" style="--c:${cols};--r:${rows};--ar:${ar};--img:url(${url})">${hueco}${tiles}</div>`;
-    art.prepend(m);
+    art.prepend(m); creados.push(m);
     const els = [...m.querySelectorAll('.pz')], n = els.length, rnd = rng(+anio);
     const orden = els.map((_, i) => i).sort(() => rnd() - .5);
-    art.hu = [...m.querySelectorAll('.hueco')];
-    art.m = m; art.on = false; art.arm = false; m.classList.add('fuera');
-    art.pcs = els.map((el, i) => {
+    a.hu = [...m.querySelectorAll('.hueco')];
+    a.m = m; a.on = false; a.arm = false; m.classList.add('fuera');
+    a.pcs = els.map((el, i) => {
       const k = orden[i];
       let s = clamp(.62 * Math.pow(k / (n - 1), 1.3) + (rnd() - .5) * .05), d = .2 + rnd() * .14;
       const e = Math.min(.93, s + d); if (e - s < .14) s = e - .14;
@@ -75,7 +79,7 @@ function init() {
     W = innerWidth; VH = innerHeight;
     arts.forEach((a) => a.pcs.forEach((p) => { p.el.style.transform = ''; }));
     arts.forEach((a, ai) => {
-      tops[ai] = a.getBoundingClientRect().top + scrollY; hs[ai] = a.offsetHeight;
+      tops[ai] = a.el.getBoundingClientRect().top + scrollY; hs[ai] = a.el.offsetHeight;
       const M = a.m.getBoundingClientRect(), w = M.width, h = M.height, R0 = Math.hypot(w, h) / 2 + 160;
       for (const p of a.pcs) {
         const r = p.el.getBoundingClientRect();
@@ -120,7 +124,7 @@ function init() {
 
   /* ---------- Enjambre de ambiente (canvas con sprites) ---------- */
   const cv = document.createElement('canvas');
-  cv.className = 'swarm'; cv.setAttribute('aria-hidden', 'true'); main.appendChild(cv);
+  cv.className = 'swarm'; cv.setAttribute('aria-hidden', 'true'); main.appendChild(cv); creados.push(cv);
   const ctx = cv.getContext('2d'), path = new Path2D(PATH), dpr = () => (mob ? 1.25 : Math.min(devicePixelRatio || 1, 2));
   const N = mob ? 12 : 40, rb = rng(7), SW = 21, SH = 31, FONT = "700 12px 'Hanken Grotesk', sans-serif";
   const boids = Array.from({ length: N }, (_, i) => ({
@@ -153,8 +157,8 @@ function init() {
     boids.forEach((b) => { b.rw = 0; }); lastLab = null; sprites(d);
   }
   let mx = -9999, my = -9999;
-  addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; wake(); }, { passive: true });
-  document.addEventListener('pointerleave', () => { mx = my = -9999; });
+  addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; wake(); }, { passive: true, signal });
+  document.addEventListener('pointerleave', () => { mx = my = -9999; }, on);
 
   function enjambre(dt, t, work, introF, boost, vis) {
     let cx = 0, cy = 0, en = 0, quiet = work < .05;
@@ -211,7 +215,7 @@ function init() {
   const pre = new Set();
   function precargar(i) {
     if (pre.has(i)) return; pre.add(i);
-    const im = new Image(); im.decoding = 'async'; im.src = arts[i].url; arts[i].im = im; im.decode?.().catch(() => {});
+    const im = new Image(); im.decoding = 'async'; im.src = arts[i].url; im.decode?.().catch(() => {});
   }
   function frame(now) {
     raf = 0;
@@ -258,12 +262,12 @@ function init() {
     if (!raf && !document.hidden) { last = lastIn; raf = requestAnimationFrame(frame); }
   }
   function arrancar() { cancelAnimationFrame(raf); raf = 0; wake(); }
-  document.addEventListener('visibilitychange', arrancar);
-  addEventListener('scroll', wake, { passive: true });
+  document.addEventListener('visibilitychange', arrancar, on);
+  addEventListener('scroll', wake, { passive: true, signal });
 
   /* ---------- Navegación lateral ---------- */
   const destino = (i) => tops[i] - VH * .5 + ARM * 1.2 * (hs[i] - VH * .5);
-  links.forEach((l, i) => l.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: destino(i), behavior: 'smooth' }); }));
+  links.forEach((l, i) => l.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: destino(i), behavior: 'smooth' }); }, on));
 
   let rq = 0;
   addEventListener('resize', () => {
@@ -273,11 +277,21 @@ function init() {
       else medir();
       wake();
     });
-  });
+  }, on);
   medir();
-  document.fonts?.ready.then(() => { medir(); wake(); });
-  addEventListener('load', () => { medir(); wake(); });
-  const h = arts.findIndex((a) => '#' + a.id === location.hash);
-  if (h >= 0) addEventListener('load', () => scrollTo({ top: destino(h), behavior: 'instant' }));
+  document.fonts?.ready.then(() => { if (!signal.aborted) { medir(); wake(); } });
+  const alCargar = (fn) => (document.readyState === 'complete' ? fn() : addEventListener('load', fn, { once: true, signal }));
+  alCargar(() => { medir(); wake(); });
+  const h = arts.findIndex((a) => '#' + a.el.id === location.hash);
+  if (h >= 0) alCargar(() => scrollTo({ top: destino(h), behavior: 'instant' }));
   arrancar();
+
+  return () => {
+    ac.abort(); cancelAnimationFrame(raf); cancelAnimationFrame(rq); raf = rq = 0;
+    creados.forEach((n) => n.remove());
+    figs.forEach((f) => { f.removeAttribute('role'); f.removeAttribute('aria-label'); });
+    links.forEach((l) => l.removeAttribute('aria-current'));
+    side.classList.remove('on'); main.classList.remove('build');
+    cv.width = cv.height = 0;
+  };
 }

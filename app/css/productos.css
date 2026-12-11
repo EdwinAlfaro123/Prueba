@@ -116,3 +116,6 @@ html:not(.js) .barra { display: none; }
 .vacio { text-align: center; padding-block: 48px; }
 .vacio p { font: 800 clamp(1.6rem, 4vw, 2.6rem)/1.05 var(--titulos); font-stretch: 125%; margin-bottom: 24px; }
 .sin-js { font-size: 1.2rem; }
+
+/* Sin sombra elevada en táctil (el motor no la usa) */
+@media (pointer: coarse), (hover: none) { .sombra { display: none; } }
