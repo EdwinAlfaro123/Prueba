@@ -1,0 +1,215 @@
+import { foto } from './datos.js';
+
+const main = document.getElementById('main');
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) init();
+
+function init() {
+  const mob = matchMedia('(max-width: 759px)').matches;
+  const arts = [...main.querySelectorAll('.anio')];
+  const side = main.querySelector('.anios');
+  const links = [...side.querySelectorAll('a')];
+  const cierre = main.querySelector('.cierre');
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const sm = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+  const ease = (t) => 1 - Math.pow(1 - t, 2.6); // llega con inercia y se detiene seco
+  const io = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const rng = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const PAL = { rosa: '#EEAEB4', azul: '#3F6078', salvia: '#C2CAC4', coral: '#D17279', blanco: '#fff' };
+  const KEYS = Object.keys(PAL);
+  const NOMBRES = ['Lupe', 'Toño', 'Meche', 'Beto', 'Chayo', 'Nacho', 'Queta', 'Rafa'];
+  const CFG = { 1: [3, 3, .8], 2: [4, 3, 1.33], 3: [4, 3, 2.9], 4: [3, 3, 1], 5: [3, 4, .72], 6: [4, 3, 1.25] };
+  const PATH = 'M0 0L0 17.5 4.4 13.6 7.3 20.6 10.2 19.4 7.4 12.6 13 12.4Z';
+  const DEP = .07, ARM = .62;
+  let W = innerWidth, VH = innerHeight;
+
+  main.classList.add('build');
+  main.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="cur" viewBox="-1 -1 15 23"><path d="${PATH}"/></symbol></svg>`);
+
+  /* ---------- Construcción de cada año ---------- */
+  arts.forEach((art, idx) => {
+    const anio = art.dataset.anio, key = art.dataset.bg;
+    const titulo = art.querySelector('.t').textContent, resumen = art.querySelector('p').textContent;
+    const [c0, r0, ar0] = CFG[art.dataset.l];
+    const cols = mob ? 3 : c0, rows = mob ? 3 : r0, ar = mob ? .95 : ar0;
+    const url = foto(art.dataset.foto, 1600, Math.round(1600 / ar));
+    let tiles = '';
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const rad = [r === 0 && c === 0, r === 0 && c === cols - 1, r === rows - 1 && c === cols - 1, r === rows - 1 && c === 0].map((q) => (q ? '4px' : '0')).join(' ');
+      tiles += `<span class="pz t" style="background-position:${c / (cols - 1) * 100}% ${r / (rows - 1) * 100}%;border-radius:${rad}"></span>`;
+    }
+    const hueco = '<svg class="hueco"><rect/></svg>';
+    const m = document.createElement('div');
+    m.className = `marco bg-${key} l${art.dataset.l}`;
+    m.setAttribute('aria-hidden', 'true');
+    m.innerHTML = `<div class="txt"><div class="ano">${hueco}${[...anio].map((d) => `<span class="pz">${d}</span>`).join('')}</div>
+      <div class="bloque"><div class="tit">${titulo.split(' ').map((w) => `<span class="pz">${w}</span>`).join('')}</div>
+      <p class="res pz">${resumen}</p></div></div>
+      <div class="foto" style="--c:${cols};--r:${rows};--ar:${ar};--img:url(${url})">${hueco}${tiles}</div>`;
+    art.prepend(m);
+    const els = [...m.querySelectorAll('.pz')], n = els.length, rnd = rng(+anio);
+    const orden = els.map((_, i) => i).sort(() => rnd() - .5);
+    art.hu = [...m.querySelectorAll('.hueco')];
+    art.m = m;
+    art.pcs = els.map((el, i) => {
+      const k = orden[i];
+      let s = clamp(.62 * Math.pow(k / (n - 1), 1.3) + (rnd() - .5) * .05), d = .2 + rnd() * .14;
+      const e = Math.min(.93, s + d); if (e - s < .14) s = e - .14;
+      const c = document.createElement('div');
+      const kc = KEYS[(i + idx) % 5], lab = i % 3 === 0 ? NOMBRES[(idx * 2 + i / 3) % NOMBRES.length] : '';
+      const sk = kc === 'azul' ? '#fff' : 'var(--tinta)';
+      c.className = 'cur';
+      c.style.cssText = `--c:var(--${kc});--s:${sk};--tl:${kc === 'azul' ? '#fff' : 'var(--tinta)'}`;
+      c.innerHTML = `<svg viewBox="-1 -1 15 23"><use href="#cur"/></svg>${lab ? `<b>${lab}</b>` : ''}`;
+      m.appendChild(c);
+      return { el, c, s: Math.max(0, s), e, ang: rnd() * 6.283, rot: (rnd() < .5 ? -1 : 1) * (18 + rnd() * 60), camp: (rnd() < .5 ? -1 : 1) * (.14 + rnd() * .16),
+        fx: .55 + rnd() * .4, fy: .55 + rnd() * .4, side: rnd() < .5, ry: .12 + rnd() * .76, sg: rnd() < .5 ? -1 : 1, lt: -1, ld: -1 };
+    });
+  });
+
+  /* ---------- Medidas (solo en resize) ---------- */
+  let tops = [], hs = [], cTop = 0, fTop = 1e9;
+  function medir() {
+    W = innerWidth; VH = innerHeight;
+    arts.forEach((a) => a.pcs.forEach((p) => { p.el.style.transform = ''; }));
+    arts.forEach((a, ai) => {
+      tops[ai] = a.getBoundingClientRect().top + scrollY; hs[ai] = a.offsetHeight;
+      const M = a.m.getBoundingClientRect(), w = M.width, h = M.height, R0 = Math.hypot(w, h) / 2 + 160;
+      for (const p of a.pcs) {
+        const r = p.el.getBoundingClientRect();
+        p.cx = r.left - M.left + r.width / 2; p.cy = r.top - M.top + r.height / 2;
+        const sx = w / 2 + Math.cos(p.ang) * R0 - p.cx, sy = h / 2 + Math.sin(p.ang) * R0 - p.cy, len = Math.hypot(sx, sy) || 1;
+        p.sx = sx; p.sy = sy; p.nx = -sy / len * p.camp * len; p.ny = sx / len * p.camp * len;
+        p.ox = (p.fx - .5) * r.width; p.oy = (p.fy - .5) * r.height;
+        p.kx = p.cx + p.ox; p.ky = p.cy + p.oy;
+        p.vx = (p.side ? w - 36 : 12) - p.kx; p.vy = p.ry * h - p.ky;
+        p.lt = p.ld = -1;
+      }
+    });
+    cTop = cierre.getBoundingClientRect().top + scrollY; fTop = document.querySelector('.pie').getBoundingClientRect().top + scrollY;
+    cv.width = W * dpr(); cv.height = VH * dpr(); cv.style.width = W + 'px'; cv.style.height = VH + 'px';
+    boids.forEach((b) => { b.hx = b.left ? (mob ? 1 : 6) + b.hr * (mob ? 1 : 26) : W - (mob ? 18 : 30) - b.hr * (mob ? 1 : 26); });
+  }
+
+  function actualizar(a, b) {
+    const bb = Math.min(b, 1);
+    for (const p of a.pcs) {
+      const t = clamp((bb - p.s) / (p.e - p.s)), td = clamp((b - p.e) / DEP);
+      if (t === p.lt && td === p.ld) continue;
+      p.lt = t; p.ld = td;
+      const k = 1 - ease(t), off = Math.sin(Math.PI * t), dx = p.sx * k + p.nx * off * k * 1.0, dy = p.sy * k + p.ny * off * k * 1.0, rot = p.rot * k;
+      p.el.style.transform = t >= 1 ? 'none' : `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) rotate(${rot.toFixed(1)}deg)`;
+      const rr = rot * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr);
+      let X = p.cx + dx + p.ox * cs - p.oy * sn, Y = p.cy + dy + p.ox * sn + p.oy * cs, op = t > 0 ? 1 : 0, tilt = 6 * Math.sin(t * 9 + p.s * 20);
+      if (td > 0) {
+        const e2 = io(td), arc = Math.sin(Math.PI * td) * .22 * p.sg;
+        X = p.kx + p.vx * e2 - p.vy * arc; Y = p.ky + p.vy * e2 + p.vx * arc;
+        op = 1 - sm((td - .5) / .5); tilt = -20 * td;
+      }
+      p.c.style.transform = `translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0) rotate(${tilt.toFixed(1)}deg)`;
+      p.c.style.opacity = op;
+    }
+    const hv = (1 - sm((bb - .7) / .3)).toFixed(2);
+    if (a.hv !== hv) { a.hv = hv; a.hu.forEach((h) => { h.style.opacity = hv * .7; }); }
+  }
+
+  /* ---------- Enjambre de ambiente (canvas) ---------- */
+  const cv = document.createElement('canvas');
+  cv.className = 'swarm'; cv.setAttribute('aria-hidden', 'true'); main.appendChild(cv);
+  const ctx = cv.getContext('2d'), path = new Path2D(PATH), dpr = () => Math.min(devicePixelRatio || 1, 2);
+  const N = mob ? 18 : 40, N0 = mob ? 8 : 12, rb = rng(7);
+  const boids = Array.from({ length: N }, (_, i) => ({
+    i, x: rb() * W, y: rb() * VH, vx: 0, vy: 0, ph: rb() * 6.283, k: KEYS[i % 5], chase: i % 3 === 0, left: i % 2 === 0, hr: rb(), hy: rb() * VH, hx: 0,
+    al: 1, lab: i % 5 === 0 ? NOMBRES[(i / 5 + 3) % NOMBRES.length] : '', rr: .7 + rb() * .6
+  }));
+  let mx = -9999, my = -9999;
+  addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  document.addEventListener('pointerleave', () => { mx = my = -9999; });
+
+  function enjambre(dt, t, work, introF, boost, vis) {
+    let cx = 0, cy = 0;
+    for (const b of boids) { cx += b.x; cy += b.y; }
+    cx /= N; cy /= N;
+    const m0 = Math.min(W, VH) * .27, f = introF;
+    const tx = W * (.5 + (mob ? 0 : .3) * f), ty = VH * (mob ? .52 + .25 * f : .52 + .03 * f);
+    const RX = m0 * 1.4 + f * (mob ? W * .38 - m0 * 1.4 : W * .1 - m0 * 1.4), RY = m0 + f * (mob ? VH * .07 - m0 : VH * .3 - m0), max = 170 * boost * (1 + .9 * (1 - work));
+    for (const b of boids) {
+      let ax = (cx - b.x) * .35 * work, ay = (cy - b.y) * .35 * work;
+      for (const o of boids) {
+        if (o === b) continue;
+        const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy);
+        if (d < 64 && d > .01) { ax += dx / d * (64 - d) * 14; ay += dy / d * (64 - d) * 14; }
+      }
+      const ox = tx + Math.cos(b.ph + t * .5) * RX * b.rr, oy = ty + Math.sin(b.ph + t * .5) * RY * b.rr;
+      const gx = ox + (b.hx - ox) * (1 - work), gy = oy + (b.hy - oy) * (1 - work);
+      const g = 1.7 + 2.6 * (1 - work); ax += (gx - b.x) * g; ay += (gy - b.y) * g;
+      const mdx = mx - b.x, mdy = my - b.y, dm = Math.hypot(mdx, mdy);
+      if (work < .5) { /* lectura: sin ratón */ } else if (b.chase && dm < 420 && dm > 24) { ax += mdx * 2.2; ay += mdy * 2.2; }
+      else if (!b.chase && dm < 160 && dm > .01) { ax -= mdx / dm * (160 - dm) * 34; ay -= mdy / dm * (160 - dm) * 34; }
+      b.vx += ax * dt; b.vy += ay * dt;
+      b.al += (((vis < 0 ? 0 : b.i < vis) ? 1 : 0) - b.al) * Math.min(1, dt / .25);
+      const dr = 1 - Math.min(1, 2.2 * dt); b.vx *= dr; b.vy *= dr;
+      const sp = Math.hypot(b.vx, b.vy); if (sp > max) { b.vx *= max / sp; b.vy *= max / sp; }
+      b.x = clamp(b.x + b.vx * dt, 1, W - 1); b.y = clamp(b.y + b.vy * dt, mob ? 6 + (VH * .56 - 6) * f * f : 6, VH - 6);
+    }
+  }
+  function dibujar(lab) {
+    const d = dpr();
+    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, VH);
+    ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.font = "700 12px 'Hanken Grotesk', sans-serif"; ctx.textBaseline = 'middle';
+    boids.forEach((b, i) => {
+      const al = b.al; if (al < .02) return;
+      ctx.globalAlpha = al; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(clamp(b.vx / 220, -1, 1) * .35); ctx.scale(1.3, 1.3);
+      ctx.fillStyle = PAL[b.k]; ctx.strokeStyle = b.k === 'azul' ? '#fff' : '#14232F'; ctx.fill(path); ctx.stroke(path); ctx.restore();
+      if (b.lab && lab) {
+        const w = ctx.measureText(b.lab).width + 20, x = b.x + 15, yy = b.y + 28;
+        ctx.fillStyle = PAL[b.k]; ctx.beginPath(); ctx.roundRect(x, yy - 10, w, 20, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = b.k === 'azul' ? '#fff' : '#14232F'; ctx.fillText(b.lab, x + 10, yy + .5);
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- Bucle ---------- */
+  let last = performance.now(), ly = scrollY, sv = 0, raf = 0, act = -2, tt = 0;
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min((now - last) / 1000, 1 / 30); last = now; tt += dt;
+    const y = scrollY;
+    sv += (Math.abs(y - ly) / Math.max(dt, .001) - sv) * Math.min(1, dt * 6); ly = y;
+    let ai = -1, bAct = 0, work = 1;
+    arts.forEach((a, i) => {
+      const top = tops[i], H = hs[i];
+      if (top - y <= VH * .5) ai = i;
+      if (top - y < VH && top + H - y > 0) {
+        const b = (VH * .5 - (top - y)) / (H - VH * .5) / ARM;
+        actualizar(a, b);
+        if (i === ai) bAct = b;
+      }
+    });
+    if (ai >= 0 && y + VH * .5 < tops[ai] + hs[ai]) work = 1 - sm((bAct - .85) / .12);
+    else if (ai === arts.length - 1 && y + VH * .5 >= cTop - VH * .5) work = 0;
+    const inside = ai >= 0 && y + VH * .5 < cTop;
+    if (ai !== act) {
+      act = ai; links.forEach((l, i) => (i === ai ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current')));
+    }
+    side.classList.toggle('on', inside);
+    const vis = y + VH > fTop + 40 ? 0 : work < .5 ? 6 : N;
+    enjambre(dt, tt, work, 1 - sm(y / (VH * .9)), 1 + Math.min(sv / 900, 2.2), vis > 0 ? vis : -1);
+    dibujar(work > .5);
+  }
+  function arrancar() { cancelAnimationFrame(raf); if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  document.addEventListener('visibilitychange', arrancar);
+
+  /* ---------- Navegación lateral ---------- */
+  const destino = (i) => tops[i] - VH * .5 + ARM * 1.2 * (hs[i] - VH * .5);
+  links.forEach((l, i) => l.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: destino(i), behavior: 'smooth' }); }));
+
+  let rq = 0;
+  addEventListener('resize', () => { cancelAnimationFrame(rq); rq = requestAnimationFrame(medir); });
+  medir();
+  document.fonts?.ready.then(medir);
+  addEventListener('load', medir);
+  const h = arts.findIndex((a) => '#' + a.id === location.hash);
+  if (h >= 0) addEventListener('load', () => scrollTo({ top: destino(h), behavior: 'instant' }));
+  arrancar();
+}

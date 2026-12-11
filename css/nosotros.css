@@ -1,0 +1,113 @@
+/* Intro y cierre */
+.intro { min-height: calc(100svh - var(--nav-h)); display: flex; align-items: center; }
+.intro h1 { max-width: 9ch; }
+.intro-p { font-size: clamp(19px, 1.6vw, 24px); max-width: 30ch; }
+.cierre { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 96px var(--pad); text-align: center; }
+.cierre h2 { max-width: 14ch; margin: 0; }
+
+/* Línea de tiempo estática (sin JS o movimiento reducido) */
+.anio { padding-block: 72px; position: relative; }
+.anio-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 56px; align-items: center; }
+.anio:nth-of-type(even) figure { order: 2; }
+.anio figure { margin: 0; }
+.anio img { width: 100%; height: auto; aspect-ratio: 9 / 7; object-fit: cover; }
+.anio h2 { margin: 0 0 .5em; }
+.anio h2 .a { display: block; font-size: clamp(4.5rem, 14vw, 11rem); font-stretch: 110%; font-weight: 900; letter-spacing: -.04em; line-height: .85; }
+.anio h2 .t { display: block; font-size: clamp(1.8rem, 3.6vw, 3.2rem); margin-top: .2em; }
+.anio p { max-width: 34ch; font-size: 1.15rem; }
+@media (max-width: 759px) {
+  .anio-in { grid-template-columns: minmax(0, 1fr); }
+  .anio:nth-of-type(even) figure { order: 0; }
+}
+
+.anios, .swarm, .marco { display: none; }
+
+/* Versión con construcción por scroll */
+.build .swarm { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
+.build .anio { height: 280vh; padding: 0; }
+.build .anio-in { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; white-space: nowrap; }
+
+.build .marco {
+  display: block; position: sticky; top: 0; height: 100svh; overflow: hidden;
+  --gr: max(var(--pad), 92px);
+}
+.marco .pz { will-change: transform; }
+.marco .res { margin: 0; max-width: 34ch; line-height: 1.45; }
+.marco .ano { position: relative; display: flex; font: 900 15vw/.82 var(--titulos); font-stretch: 112%; letter-spacing: -.04em; }
+.marco .ano .pz { display: block; }
+.marco .tit { display: flex; flex-wrap: wrap; gap: 0 .28em; font: 800 4.4vw/.95 var(--titulos); font-stretch: 140%; letter-spacing: -.02em; }
+.marco .tit .pz { display: block; }
+.marco .txt { position: absolute; }
+.marco .foto { position: absolute; display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); aspect-ratio: var(--ar); }
+.marco .t { display: block; margin: -.5px; background-image: var(--img); background-size: calc(var(--c) * 100%) calc(var(--r) * 100%); }
+
+.hueco { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); overflow: visible; color: var(--tinta); opacity: .7; }
+.bg-azul .hueco { color: var(--blanco); }
+.hueco rect { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 14 10; width: calc(100% - 3px); height: calc(100% - 3px); x: 1.5px; y: 1.5px; rx: 4px; }
+
+/* Cursores */
+.cur { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; opacity: 0; fill: var(--c); stroke: var(--s); stroke-width: 1.4; stroke-linejoin: round; transform-origin: 0 0; }
+.cur svg { width: 22px; height: 34px; overflow: visible; }
+.cur b { position: absolute; left: 15px; top: 26px; font: 700 12px/1 'Hanken Grotesk', sans-serif; padding: 6px 10px; border-radius: 999px; background: var(--c); color: var(--tl); border: 1.5px solid var(--s); white-space: nowrap; }
+
+/* Navegación lateral de años */
+.build .anios {
+  position: fixed; right: 8px; top: 50%; z-index: 60; display: flex; flex-direction: column; padding: 6px 2px;
+  background: var(--blanco); border: 1px solid rgba(20, 35, 47, .16); border-radius: 999px;
+  opacity: 0; transform: translateY(-50%) translateX(12px); pointer-events: none;
+  transition: opacity .3s var(--ease-out), transform .3s var(--ease-out);
+}
+.build .anios.on { opacity: 1; transform: translateY(-50%); pointer-events: auto; }
+.anios a { display: flex; align-items: center; justify-content: center; min-width: 52px; min-height: 44px; font: 700 .82rem 'Hanken Grotesk', sans-serif; text-decoration: none; border-radius: 999px; transition: background-color .2s var(--ease-out), color .2s var(--ease-out); }
+.anios a[aria-current] { background: var(--tinta); color: var(--blanco); }
+@media (hover: hover) and (pointer: fine) { .anios a:not([aria-current]):hover { background: var(--papel); } }
+
+/* Composiciones de escritorio */
+.bloque { display: flex; flex-direction: column; gap: 24px; }
+@media (min-width: 760px) {
+  .marco { --top: calc(var(--nav-h) + 48px); }
+  .marco .txt { display: flex; flex-direction: column; justify-content: center; gap: 5vh; top: var(--top); bottom: 48px; }
+  .marco .res { font-size: clamp(19px, 1.6vw, 24px); max-width: 34ch; }
+  .l2 .foto, .l4 .foto, .l5 .foto, .l6 .foto { top: calc(50% + var(--nav-h) / 2); translate: 0 -50%; }
+
+  .l1 .foto { left: var(--pad); top: var(--top); width: min(34vw, calc(68vh * var(--ar))); }
+  .l1 .txt { left: 46vw; right: var(--gr); }
+
+  .l2 .foto { right: var(--gr); width: min(46vw, calc(60vh * var(--ar))); }
+  .l2 .txt { left: var(--pad); width: 40vw; }
+  .l2 .ano { font-size: 14vw; } .l2 .tit { font-size: 4vw; }
+
+  .l3 .foto { left: var(--pad); top: var(--top); width: min(calc(100% - var(--pad) - var(--gr)), calc(47vh * var(--ar))); }
+  .l3 .txt { left: var(--pad); right: var(--gr); top: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4vw; align-items: center; }
+  .l3 .ano { font-size: 13vw; } .l3 .tit { font-size: 3.6vw; }
+
+  .l4 .foto { right: var(--gr); width: min(30vw, calc(62vh * var(--ar))); }
+  .l4 .txt { left: var(--pad); width: 57vw; }
+  .l4 .ano { font-size: 19vw; } .l4 .tit { font-size: 5vw; }
+
+  .l5 .foto { right: var(--gr); width: min(27vw, calc(70vh * var(--ar))); }
+  .l5 .txt { left: var(--pad); width: 56vw; }
+  .l5 .tit { font-size: 4.4vw; } .l5 .bloque { order: 1; } .l5 .ano { order: 2; font-size: 19vw; }
+
+  .l6 .foto { left: var(--pad); width: min(46vw, calc(62vh * var(--ar))); }
+  .l6 .txt { left: 56vw; right: var(--gr); }
+  .l6 .ano { font-size: 12vw; } .l6 .tit { font-size: 3.6vw; }
+}
+
+/* Móvil */
+@media (max-width: 759px) {
+  .build .anio { height: 220vh; }
+  .build .marco { display: flex; flex-direction: column; gap: 12px; padding: calc(var(--nav-h) + 48px) var(--pad) 48px; }
+  .intro { align-items: flex-start; padding-top: 40px; }
+  .marco .foto { position: relative; order: -1; width: min(100%, calc(42svh * var(--ar))); align-self: flex-start; flex: none; }
+  .marco .txt { position: relative; display: flex; flex-direction: column; gap: 12px; }
+  .bloque { gap: 16px; }
+  .build .anios { display: none; }
+  .marco .ano, .l4 .ano, .l5 .ano { font-size: 24vw; }
+  .marco .tit { font-size: 8.8vw; overflow-wrap: anywhere; }
+  .marco .res { font-size: clamp(19px, 5vw, 21px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .build .anios { transition: none; }
+}
