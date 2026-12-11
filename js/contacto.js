@@ -82,7 +82,8 @@ const PAL = { rosa: [238, 174, 180], coral: [209, 114, 121], blanco: [255, 255, 
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-function construir(N) {
+const cede = () => new Promise(r => self.requestIdleCallback ? requestIdleCallback(r, { timeout: 40 }) : setTimeout(r, 0));
+async function construir(N) {
   const campo = [crearCampo(false), crearCampo(true)];
   const home = [], col = [], nor = [], rnd = [];
   const E = 0.01;
@@ -140,7 +141,9 @@ function construir(N) {
   // cuerpo: dos caras
   const bb = [-1.65, 1.65, -1.55, 1.45];
   const resto = N - home.length / 3;
+  let t0 = performance.now(), it = 0;
   for (let i = 0; i < resto;) {
+    if ((++it & 255) === 0 && performance.now() - t0 > 8) { await cede(); t0 = performance.now(); }
     const back = i & 1, x = bb[0] + Math.random() * (bb[1] - bb[0]), y = bb[2] + Math.random() * (bb[3] - bb[2]);
     if (!campo[back].dentro(x, y)) continue;
     const u = sstep(-1.5, 0.3, y), r = Math.random();
@@ -159,19 +162,23 @@ function construir(N) {
 function mostrarFallback() { escena.classList.remove('listo'); }
 
 async function iniciar() {
+  // el SVG de respaldo se ve mientras tanto: tras el primer pintado y en reposo
+  if (movil && document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await cede();
   let THREE;
   try { THREE = await import('three'); } catch { return mostrarFallback(); }
-  const N = movil ? 18000 : 45000;
+  const N = movil ? 9000 : 45000;
   const lienzo = document.createElement('canvas');
   lienzo.setAttribute('role', 'img');
   lienzo.setAttribute('aria-label', 'Playera en tres dimensiones hecha de partículas. Se deshace cuando pasas el cursor por encima y se vuelve a formar.');
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !movil, alpha: true, powerPreference: 'high-performance' });
   } catch { return mostrarFallback(); }
-  escena.appendChild(lienzo);
-  escena.classList.add('listo');
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const PR0 = Math.min(devicePixelRatio || 1, movil ? 1.5 : 2);
+  let PR = PR0;
+  renderer.setPixelRatio(PR);
   renderer.setClearColor(0x000000, 0);
 
   const fov = 30;
@@ -181,7 +188,7 @@ async function iniciar() {
   const modelo = new THREE.Group();
   scene.add(modelo);
 
-  const d = construir(N);
+  const d = await construir(N);
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(d.home);
   const attrPos = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
@@ -190,11 +197,11 @@ async function iniciar() {
   geo.setAttribute('aColor', new THREE.BufferAttribute(d.col, 3));
   geo.setAttribute('aNormal', new THREE.BufferAttribute(d.nor, 3));
   geo.setAttribute('aRand', new THREE.BufferAttribute(d.rnd, 2));
-  const n = d.n; 
+  const n = d.n;
 
   const material = new THREE.ShaderMaterial({
-    uniforms: { uSize: { value: 0.0163 * Math.sqrt(45000 / n) * 1.45 }, uScale: { value: 600 } },
-    alphaToCoverage: true,
+    uniforms: { uSize: { value: 0.0163 * Math.sqrt(45000 / n) * (movil ? 1.6 : 1.45) }, uScale: { value: 600 } },
+    alphaToCoverage: !movil,
     vertexShader: `
       attribute vec3 aHome; attribute vec3 aColor; attribute vec3 aNormal; attribute vec2 aRand;
       uniform float uSize; uniform float uScale;
@@ -216,7 +223,7 @@ async function iniciar() {
         float e = mix(1.0, 0.4, smoothstep(0.02, 0.3, vDisp));
         float r = length(vec2(q.x, q.y / e));
         float a = 1.0 - smoothstep(0.42, 0.5, r);
-        if (a < 0.02) discard;
+        if (a < ${movil ? '0.5' : '0.02'}) discard;
         vec3 n = normalize(vN);
         float dentro = 1.0;
         if (n.z < 0.0) { n = -n; dentro = 0.78; }
@@ -224,7 +231,7 @@ async function iniciar() {
         float lam = max(dot(n, L), 0.0);
         float rim = pow(1.0 - n.z, 2.0) * 0.12;
         vec3 col = vColor * (0.42 + 0.78 * lam) * dentro + rim;
-        gl_FragColor = vec4(col, a);
+        gl_FragColor = vec4(col, ${movil ? '1.0' : 'a'});
       }`
   });
   const puntos = new THREE.Points(geo, material);
@@ -234,6 +241,7 @@ async function iniciar() {
   /* simulación en CPU */
   const vel = new Float32Array(n * 3), delay = new Float32Array(n), despierta = new Uint8Array(n), fase = new Float32Array(n);
   for (let i = 0; i < n; i++) fase[i] = Math.random() * 6.28;
+  let hayActivas = false;
   const desordenar = (cerca) => {
     for (let i = 0; i < n; i++) {
       const j = i * 3;
@@ -243,6 +251,7 @@ async function iniciar() {
       vel[j] = vel[j + 1] = vel[j + 2] = 0;
       delay[i] = Math.random() * 1.1; despierta[i] = 1;
     }
+    hayActivas = true;
     attrPos.needsUpdate = true;
   };
   const explotar = (cx, cy) => {
@@ -253,6 +262,7 @@ async function iniciar() {
       vel[j] += dx / l * v; vel[j + 1] += dy / l * v; vel[j + 2] += dz / l * v;
       delay[i] = 0.15 + Math.random() * 0.9; despierta[i] = 1;
     }
+    hayActivas = true;
   };
 
   const K = 22, C = 8;
@@ -262,21 +272,23 @@ async function iniciar() {
   const inv = new THREE.Matrix4();
   const hit = { on: false, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, nuevo: false };
   const ptr = { x: 0, y: 0, sobre: false };
+  const vo = new THREE.Vector3(), vd = new THREE.Vector3(), pp = [0, 0];
   let tilt = { x: 0, y: 0 };
 
   function proyectar() {
     ndc.set(ptr.x, ptr.y);
     raycaster.setFromCamera(ndc, camera);
     inv.copy(modelo.matrixWorld).invert();
-    const o = raycaster.ray.origin.clone().applyMatrix4(inv);
-    const dr = raycaster.ray.direction.clone().transformDirection(inv);
+    const o = vo.copy(raycaster.ray.origin).applyMatrix4(inv);
+    const dr = vd.copy(raycaster.ray.direction).transformDirection(inv);
     const zp = 0.2;
     const t = (zp - o.z) / dr.z;
-    return t > 0 ? [o.x + dr.x * t, o.y + dr.y * t] : null;
+    if (!(t > 0)) return null;
+    pp[0] = o.x + dr.x * t; pp[1] = o.y + dr.y * t;
+    return pp;
   }
 
   function actualizar(dt, t) {
-    let activas = 0;
     let hx = 0, hy = 0, usar = false;
     if (hit.on) {
       const p = proyectar();
@@ -288,6 +300,8 @@ async function iniciar() {
         hit.px = hx; hit.py = hy;
       }
     }
+    if (!hayActivas && !usar) return;
+    let activas = 0;
     for (let i = 0; i < n; i++) {
       const j = i * 3;
       let px = pos[j], py = pos[j + 1], pz = pos[j + 2];
@@ -330,13 +344,17 @@ async function iniciar() {
       vel[j] = vx; vel[j + 1] = vy; vel[j + 2] = vz;
       pos[j] = px + vx * dt; pos[j + 1] = py + vy * dt; pos[j + 2] = pz + vz * dt;
     }
-    if (activas) attrPos.needsUpdate = true;
+    hayActivas = activas > 0;
+    if (hayActivas) attrPos.needsUpdate = true;
   }
 
   /* tamaño y cámara */
-  function ajustar() {
+  let aw = 0, ah = 0;
+  function ajustar(forzar) {
     const w = escena.clientWidth, h = escena.clientHeight;
     if (!w || !h) return;
+    if (w === aw && h === ah && !forzar) return;
+    aw = w; ah = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const alto = 3.75, ancho = 4.05, ancho_ = escritorio.matches;
@@ -350,9 +368,13 @@ async function iniciar() {
     material.uniforms.uScale.value = h * renderer.getPixelRatio() / (2 * Math.tan(fov * Math.PI / 360));
     if (quieto) dibujar();
   }
+  const pintarPR = pr => { PR = pr; renderer.setPixelRatio(pr); ajustar(true); };
   function dibujar() { modelo.rotation.set(0.04, 0.22, 0); modelo.updateMatrixWorld(); renderer.render(scene, camera); }
-  new ResizeObserver(ajustar).observe(escena);
-  ajustar();
+  ajustar(true);
+  if (!lienzo.isConnected) escena.appendChild(lienzo);
+  try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch {}
+  escena.classList.add('listo');
+  new ResizeObserver(() => ajustar()).observe(escena);
 
   if (quieto) { dibujar(); return; }
 
@@ -372,8 +394,21 @@ async function iniciar() {
   const salir = () => { hit.on = false; ptr.sobre = false; hit.vx = hit.vy = 0; };
   hero.addEventListener('pointerleave', salir);
   hero.addEventListener('pointercancel', salir);
-  hero.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') salir(); });
+  let toque = null;
+  hero.addEventListener('pointerup', e => {
+    if (e.pointerType !== 'mouse') {
+      // solo un tap corto explota; los toques para hacer scroll no
+      if (toque && toque.id === e.pointerId && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) < 10 && e.timeStamp - toque.t < 300 && mover(e)) {
+        modelo.updateMatrixWorld();
+        const p = proyectar();
+        explotar(p ? p[0] : 0, p ? p[1] : 0);
+      }
+      toque = null;
+      salir();
+    }
+  });
   hero.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') { toque = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp }; return; }
     if (!mover(e)) return;
     modelo.updateMatrixWorld();
     const p = proyectar();
@@ -382,9 +417,20 @@ async function iniciar() {
 
   /* bucle */
   desordenar(false);
-  let visible = true, corriendo = false, ultimo = 0, reloj = 0;
+  let visible = true, corriendo = false, ultimo = 0, reloj = 0, prev = 0, par = 0, nivel = 0, suma = 0, cnt = 0;
+  const bajar = () => {
+    nivel++; suma = cnt = 0;
+    if (nivel === 1) pintarPR(Math.min(PR, 1.25));
+    else if (nivel === 2) pintarPR(1);
+    else if (nivel === 3) geo.setDrawRange(0, Math.floor(n * 0.6));
+  };
   function cuadro(ahora) {
     if (!visible || document.hidden) { corriendo = false; return; }
+    // calidad adaptativa: media de 45 cuadros del rAF
+    const raw = ahora - prev; prev = ahora;
+    if (raw < 200 && nivel < 3 && ++cnt > 5) { suma += raw; if (cnt === 50) { if (suma / 45 > 22) bajar(); else suma = cnt = 0; } }
+    const activo = hit.on || hayActivas;
+    if (movil && !activo && (par ^= 1)) { requestAnimationFrame(cuadro); return; }
     const dt = Math.min((ahora - ultimo) / 1000 || 0.016, 1 / 30);
     ultimo = ahora; reloj += dt;
     const ry = Math.sin(reloj * 0.55) * 0.436;
@@ -397,7 +443,7 @@ async function iniciar() {
     renderer.render(scene, camera);
     requestAnimationFrame(cuadro);
   }
-  const arrancar = () => { if (corriendo || !visible || document.hidden) return; corriendo = true; ultimo = performance.now(); requestAnimationFrame(cuadro); };
+  const arrancar = () => { if (corriendo || !visible || document.hidden) return; corriendo = true; ultimo = prev = performance.now(); suma = cnt = 0; requestAnimationFrame(cuadro); };
   new IntersectionObserver(es => { visible = es[0].isIntersecting; arrancar(); }).observe(escena);
   document.addEventListener('visibilitychange', arrancar);
   arrancar();

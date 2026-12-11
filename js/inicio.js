@@ -9,14 +9,17 @@ function iniciar() {
   const mundo = vuelo.querySelector('.mundo');
   const portada = vuelo.querySelector('.portada');
   const final = vuelo.querySelector('.final-pag');
-  const losas = $$('.losa');
-  const objs = $$('.obj').map((el) => ({ el, z: +el.dataset.z, o: -1 }));
+  const piso = vuelo.querySelector('.piso');
+  const tactil = matchMedia('(pointer: coarse)').matches;
+  // En movil: solo 4 objetos de paso.
+  if (matchMedia('(max-width: 759px)').matches) $$('.obj').forEach((el, i) => { if (![1, 3, 6, 8].includes(i)) el.parentNode.removeChild(el); });
+  const objs = $$('.obj').map((el) => ({ el, z: +el.dataset.z, o: -1, d: true }));
   const banners = $$('.banner').map((el, i) => ({ el, i: i + 1, lado: i % 2 ? 1 : -1, o: -1, vis: true, pe: true }));
 
   const A = 0.16, C = 0.80, E = 0.95, FIN = 9000, PASO = 1800;
   const U = [0.15, 0.34, 0.52, 0.70]; // posicion (en B) de cada detencion
   const mq = matchMedia('(max-width: 759px)');
-  let D, off, top, rango, claves, tangentes;
+  let D, off, top, rango, cw, movil, claves, tangentes;
 
   // Camara: curva monotona cubica (Fritsch-Carlson) con tramos lentos ante cada banner.
   function trazado() {
@@ -55,27 +58,38 @@ function iniciar() {
     trazado();
     top = vuelo.getBoundingClientRect().top + scrollY;
     rango = vuelo.offsetHeight - escena.offsetHeight;
+    cw = escena.clientWidth;
+    movil = mq.matches;
+    anchoM = innerWidth; altoM = innerHeight;
   }
 
   const lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const suave = (x) => x * x * (3 - 2 * x);
   const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-  const lejos = (rel) => lim((6200 - rel) / 3000);
+  const lejos = (rel) => (movil ? lim((3700 - rel) / 1500) : lim((6200 - rel) / 3000));
+  const mostrar = (o, on) => { if (o.d !== on) { o.d = on; o.el.style.display = on ? '' : 'none'; } };
 
   // Progreso suavizado (lerp independiente de FPS) y muelle del raton.
-  let obj = 0, p = 0;
+  let obj = 0, p = 0, anchoM = 0, altoM = 0, visible = false;
   const raton = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0 };
   let ultimo = 0, raf = 0;
-  let tPortada = '', tFinal = '', tMundo = '';
+  let tPortada = '', tFinal = '', tMundo = '', tPiso = '';
+  const sPortada = { el: portada, d: true }, sFinal = { el: final, d: true };
 
+  // Devuelve true si aun hay movimiento (si no, el bucle se duerme).
   function pintar(dt) {
-    const e = 1 - Math.exp(-dt * 8);
+    const e = 1 - Math.exp(-dt * (tactil ? 14 : 8));
     p += (obj - p) * e;
     if (Math.abs(obj - p) < 1e-5) p = obj;
-    for (const k of ['x', 'y']) {
-      const f = 90 * (raton['t' + k] - raton[k]) - 14 * raton['v' + k];
-      raton['v' + k] += f * dt;
-      raton[k] += raton['v' + k] * dt;
+    let muelle = false;
+    if (!tactil) {
+      for (const k of ['x', 'y']) {
+        const f = 90 * (raton['t' + k] - raton[k]) - 14 * raton['v' + k];
+        raton['v' + k] += f * dt;
+        raton[k] += raton['v' + k] * dt;
+        if (Math.abs(raton['t' + k] - raton[k]) < 1e-4 && Math.abs(raton['v' + k]) < 1e-3) { raton[k] = raton['t' + k]; raton['v' + k] = 0; }
+        else muelle = true;
+      }
     }
 
     const a = ease(lim(p / A));
@@ -87,61 +101,85 @@ function iniciar() {
     let sx = 0, rz = 0;
     for (const b of banners) {
       const w = 1 - suave(lim((Math.abs(cam - (PASO * b.i - D)) - 250) / 1250));
-      sx += w * b.lado * off * escena.clientWidth * 0.62;
+      sx += w * b.lado * off * cw * 0.62;
       rz += w * -b.lado * 0.7;
     }
-    const m = `rotateX(${(-raton.y * 0.7).toFixed(3)}deg) rotateY(${(raton.x * 1.5).toFixed(3)}deg) rotateZ(${rz.toFixed(3)}deg) translate3d(${(-sx).toFixed(2)}px,0,${cam.toFixed(2)}px)`;
+    const rot = (tactil ? '' : `rotateX(${(-raton.y * 0.7).toFixed(3)}deg) rotateY(${(raton.x * 1.5).toFixed(3)}deg) `) + `rotateZ(${rz.toFixed(3)}deg) translate3d(${(-sx).toFixed(2)}px,0,`;
+    const m = rot + `${cam.toFixed(2)}px)`;
     if (m !== tMundo) { mundo.style.transform = m; tMundo = m; }
+    // suelo: misma camara, pero avanza solo cam % PASO (el patron se repite cada PASO)
+    const mp = rot + `${(cam % PASO).toFixed(2)}px)`;
+    if (mp !== tPiso) { piso.style.transform = mp; tPiso = mp; }
 
     const tp = `rotateX(${(a * 84).toFixed(3)}deg)`;
     if (tp !== tPortada) {
       portada.style.transform = tp; tPortada = tp;
       portada.style.pointerEvents = a > 0.15 ? 'none' : '';
     }
+    if (tactil) mostrar(sPortada, !(a >= 1 && cam > 1900));
     const tf = `translate3d(0,0,-${FIN}px) rotateX(${((1 - c) * 84).toFixed(3)}deg)`;
     if (tf !== tFinal) {
       final.style.transform = tf; tFinal = tf;
       final.style.pointerEvents = c < 0.9 ? 'none' : '';
     }
 
-    const of = lejos(FIN - cam).toFixed(3);
+    const lf = lejos(FIN - cam);
+    const of = lf.toFixed(3);
     if (of !== final._o) { final._o = of; final.style.opacity = of; }
-    for (let k = 0; k < losas.length; k++) {
-      const rel = PASO * k + PASO / 2 - cam;
-      const o = rel < -PASO * 1.5 ? 0 : lim(1 - (rel - 1800) / 4200);
-      const l = losas[k];
-      if (l._o !== o) { l._o = o; l.style.opacity = o.toFixed(3); }
-    }
+    mostrar(sFinal, lf > 0);
     for (const ob of objs) {
       const rel = -ob.z - cam;
       const o = rel < -800 ? 0 : lejos(rel);
-      if (Math.abs(o - ob.o) > 0.004) { ob.o = o; ob.el.style.opacity = o.toFixed(3); ob.el.style.visibility = o ? '' : 'hidden'; }
+      if (Math.abs(o - ob.o) > 0.004 || (o === 0) !== (ob.o === 0)) { ob.o = o; ob.el.style.opacity = o.toFixed(3); mostrar(ob, o > 0); }
     }
     const r0 = D - 120;
     for (const b of banners) {
       const rel = PASO * b.i - cam;
       const o = lejos(rel) * lim((rel - (r0 - 240)) / 240);
-      if (Math.abs(o - b.o) > 0.004) { b.o = o; b.el.style.opacity = o.toFixed(3); }
+      if (Math.abs(o - b.o) > 0.004 || (o === 0) !== (b.o === 0)) {
+        b.o = o; b.el.style.opacity = o.toFixed(3);
+        if (tactil) mostrar(b, o > 0);
+      }
       const vis = rel > r0 - 240;
       const pe = vis && o > 0.6;
       if (pe !== b.pe) { b.pe = pe; b.el.style.pointerEvents = pe ? '' : 'none'; }
     }
+    return muelle || p !== obj;
   }
 
   function bucle(t) {
-    const dt = Math.min((t - ultimo) / 1000, 1 / 30);
+    const dt = Math.min((t - ultimo) / 1000, 1 / 15);
     ultimo = t;
     obj = lim((scrollY - top) / rango);
-    pintar(dt);
+    raf = pintar(dt) ? requestAnimationFrame(bucle) : 0;
+  }
+  function despertar() {
+    if (raf || !visible || document.hidden) return;
+    ultimo = performance.now();
     raf = requestAnimationFrame(bucle);
   }
-  function arrancar() { cancelAnimationFrame(raf); ultimo = performance.now(); raf = requestAnimationFrame(bucle); }
-  document.addEventListener('visibilitychange', () => (document.hidden ? cancelAnimationFrame(raf) : arrancar()));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else despertar(); });
+  addEventListener('scroll', despertar, { passive: true });
+
+  // La escena solo "vuela" (will-change) mientras esta en pantalla; fuera, el bucle duerme.
+  new IntersectionObserver(([en]) => {
+    visible = en.isIntersecting;
+    escena.classList.toggle('volando', visible);
+    if (visible) { p = obj = lim((scrollY - top) / rango); despertar(); }
+    else { cancelAnimationFrame(raf); raf = 0; }
+  }, { rootMargin: '200px 0px' }).observe(vuelo);
+
+  // Imagenes: decodificarlas antes de que lleguen.
+  $$('img').forEach((img) => {
+    const dec = () => img.decode && img.decode().catch(() => {});
+    img.complete ? dec() : img.addEventListener('load', dec, { once: true });
+  });
 
   addEventListener('pointermove', (ev) => {
     if (ev.pointerType !== 'mouse') return;
     raton.tx = (ev.clientX / innerWidth - 0.5) * 2;
     raton.ty = (ev.clientY / innerHeight - 0.5) * 2;
+    despertar();
   }, { passive: true });
 
   // Foco por teclado: llevar el scroll al progreso donde el banner esta de frente.
@@ -154,8 +192,11 @@ function iniciar() {
   portada.addEventListener('focusin', () => irA(0));
 
   medir();
-  addEventListener('resize', medir);
-  addEventListener('load', medir);
+  addEventListener('resize', () => {
+    // barra del navegador en movil: si solo cambia la altura poco, no re-medir
+    if ((tactil || mq.matches) && innerWidth === anchoM && Math.abs(innerHeight - altoM) < 140) return;
+    medir(); despertar();
+  });
+  addEventListener('load', () => { medir(); despertar(); });
   p = obj = lim((scrollY - top) / rango);
-  arrancar();
 }

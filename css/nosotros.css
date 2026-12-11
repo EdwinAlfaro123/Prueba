@@ -31,7 +31,8 @@
   display: block; position: sticky; top: 0; height: 100svh; overflow: hidden;
   --gr: max(var(--pad), 92px);
 }
-.marco .pz { will-change: transform; }
+.marco.fuera { visibility: hidden; }
+.marco.armando .pz, .marco.armando .cur { will-change: transform; }
 .marco .res { margin: 0; max-width: 34ch; line-height: 1.45; }
 .marco .ano { position: relative; display: flex; font: 900 15vw/.82 var(--titulos); font-stretch: 112%; letter-spacing: -.04em; }
 .marco .ano .pz { display: block; }
@@ -46,7 +47,7 @@
 .hueco rect { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 14 10; width: calc(100% - 3px); height: calc(100% - 3px); x: 1.5px; y: 1.5px; rx: 4px; }
 
 /* Cursores */
-.cur { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; opacity: 0; fill: var(--c); stroke: var(--s); stroke-width: 1.4; stroke-linejoin: round; transform-origin: 0 0; }
+.cur { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; visibility: hidden; fill: var(--c); stroke: var(--s); stroke-width: 1.4; stroke-linejoin: round; transform-origin: 0 0; }
 .cur svg { width: 22px; height: 34px; overflow: visible; }
 .cur b { position: absolute; left: 15px; top: 26px; font: 700 12px/1 'Hanken Grotesk', sans-serif; padding: 6px 10px; border-radius: 999px; background: var(--c); color: var(--tl); border: 1.5px solid var(--s); white-space: nowrap; }
 
@@ -96,7 +97,8 @@
 
 /* Móvil */
 @media (max-width: 759px) {
-  .build .anio { height: 220vh; }
+  .build .anio { height: 200vh; }
+  .hueco { display: none; }
   .build .marco { display: flex; flex-direction: column; gap: 12px; padding: calc(var(--nav-h) + 48px) var(--pad) 48px; }
   .intro { align-items: flex-start; padding-top: 40px; }
   .marco .foto { position: relative; order: -1; width: min(100%, calc(42svh * var(--ar))); align-self: flex-start; flex: none; }

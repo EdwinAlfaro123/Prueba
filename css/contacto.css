@@ -67,5 +67,5 @@ address { font-style: normal; font-size: 1.25rem; font-weight: 500; margin-botto
   .escena { height: min(96vw, 62vh); min-height: 340px; }
   .mapa { grid-template-columns: 1fr; min-height: 0; }
   .mapa-txt { padding: 56px var(--pad); }
-  .mapa-iframe { height: 60vh; min-height: 420px; }
+  .mapa-iframe { height: 60vh; min-height: 420px; filter: none; }
 }

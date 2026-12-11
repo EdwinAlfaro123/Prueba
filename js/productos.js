@@ -4,6 +4,10 @@ const TIPOS = ['Todos', 'Abrigos', 'Camisas', 'Playeras', 'Tejidos', 'Pantalones
 const ROT = { pecho: 'Pecho', largo: 'Largo', manga: 'Manga', ancho: 'Ancho', cintura: 'Cintura', cadera: 'Cadera' };
 const mxn = n => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 const sinMov = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tactil = matchMedia('(pointer: coarse), (hover: none)').matches;
+const movil = tactil || matchMedia('(max-width: 899px)').matches;
+const SIZES = '(min-width: 1200px) 25vw, (min-width: 900px) 33vw, (min-width: 480px) 50vw, 100vw';
+const srcset = id => [400, 600, 800].map(w => `${foto(id, w, w * 5 / 4)} ${w}w`).join(', ');
 const $ = s => document.querySelector(s);
 const form = $('#filtros'), rejilla = $('#rejilla'), vacio = $('#vacio'), cuenta = $('#cuenta'), maxv = $('#max'), sec = $('.catalogo');
 
@@ -21,8 +25,9 @@ const medidas = (p, t) => Object.entries(p.medidas[t]).map(([k, v]) => `<div><dt
 
 rejilla.innerHTML = productos.map(p => `
 <li class="tarjeta" data-id="${p.id}">
+  ${tactil ? '' : '<span class="sombra" aria-hidden="true"></span>'}
   <span class="ojal" aria-hidden="true"></span>
-  <div class="foto"><img src="${foto(p.foto, 600, 750)}" width="600" height="750" alt="${p.nombre}" loading="lazy" draggable="false"></div>
+  <div class="foto"><img src="${foto(p.foto, 600, 750)}" srcset="${srcset(p.foto)}" sizes="${SIZES}" decoding="async" width="600" height="750" alt="${p.nombre}" loading="lazy" draggable="false"></div>
   <div class="info">
     <h3>${p.nombre}</h3>
     <p class="precio"><span>${mxn(p.precio)}</span>${p.antes ? `<s><span class="sr-only">Antes </span>${mxn(p.antes)}</s>` : ''}</p>
@@ -37,7 +42,7 @@ rejilla.innerHTML = productos.map(p => `
 
 const cuerpos = productos.map((p, i) => {
   const el = rejilla.children[i];
-  const c = { p, el, m: masa(p.peso), vis: true, act: false, x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0, hx: 0, hy: 0, w: 0, h: 0, drag: false, foco: false };
+  const c = { p, el, m: masa(p.peso), vis: true, act: false, x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0, hx: 0, hy: 0, w: 0, h: 0, drag: false, foco: false, mov: false, z: false, sh: tactil ? null : el.querySelector('.sombra'), lift: 0 };
   el._c = c;
   el.addEventListener('change', e => {
     if (e.target.name !== 'talla-' + p.id) return;
@@ -71,14 +76,17 @@ function aplicar() {
   });
   vis = cuerpos.filter(c => c.vis);
   medir();
+  let nv = 0;
   vis.forEach((c, i) => {
     const o = antes.get(c);
     if (!sinMov) {
+      const top = gy + c.hy, enPantalla = top < scrollY + innerHeight && top + c.h > scrollY;
+      if (movil && !enPantalla) return;
       if (o) { c.x = o[0] - c.hx; c.y = o[1] - c.hy; }
-      else { c.ent = true; c.x = 0; c.y = -260 - i * 12; c.vx = c.vy = c.vr = 0; c.r = (Math.random() - .5) * 16; c.el.animate({ opacity: [0, 1] }, { duration: 320, easing: 'ease-out' }); }
+      else { c.ent = true; c.x = 0; c.y = movil ? -140 - (nv++) * 8 : -260 - i * 12; c.vx = c.vy = c.vr = 0; c.r = (Math.random() - .5) * 16; c.el.animate({ opacity: [0, 1] }, { duration: 320, easing: 'ease-out' }); }
     }
   });
-  cuerpos.forEach(c => { if (!c.vis) { c.x = c.y = c.r = c.vx = c.vy = c.vr = 0; c.act = false; c.el.style.transform = ''; } });
+  cuerpos.forEach(c => { if (!c.vis) { c.x = c.y = c.r = c.vx = c.vy = c.vr = 0; c.act = false; reposo(c); } });
   cuenta.textContent = `${vis.length} ${vis.length === 1 ? 'prenda' : 'prendas'}`;
   vacio.hidden = vis.length > 0;
   const q = new URLSearchParams();
@@ -94,14 +102,24 @@ form.addEventListener('submit', e => e.preventDefault());
 $('#quitar').addEventListener('click', () => { form.reset(); maxv.value = 3200; aplicar(); });
 
 /* ---------- Física ---------- */
+let ultW = '';
+const ancho = () => document.documentElement.clientWidth + ':' + (vis[0] ? vis[0].el.offsetWidth : 0);
 function medir() {
   const r = rejilla.getBoundingClientRect();
   gx = r.left + scrollX; gy = r.top + scrollY; docW = document.documentElement.clientWidth;
   vis.forEach(c => { c.hx = c.el.offsetLeft; c.hy = c.el.offsetTop; c.w = c.el.offsetWidth; c.h = c.el.offsetHeight; });
+  ultW = ancho();
 }
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 const cur = { x: 0, y: 0, vx: 0, vy: 0, t: 0, on: false, blocked: false };
 let drag = null;
+
+function reposo(c) {
+  c.el.style.transform = '';
+  if (c.z) { c.el.style.zIndex = ''; c.z = false; }
+  if (c.sh && c.lift) { c.sh.style.opacity = 0; c.lift = 0; }
+  if (c.mov) { c.mov = false; c.el.classList.remove('mov'); }
+}
 
 function wake() {
   if (sinMov || raf || document.hidden) return;
@@ -155,12 +173,10 @@ function choques() {
   }
 }
 
-function frame(t) {
-  raf = 0;
-  const dt = Math.min((t - last) / 1000, 1 / 30); last = t;
-  if (t - cur.t > 90) cur.vx = cur.vy = 0;
+let vivo = false;
+function paso(dt) {
   const empujar = cur.on && !cur.blocked && !drag?.moved && Math.hypot(cur.vx, cur.vy) > 250;
-  let vivo = false;
+  let alg = false;
   for (const c of vis) {
     if (empujar && !c.foco && !c.drag) empuje(c, dt);
     const w0 = 7 * c.m ** -.3 * (c.foco ? 1.8 : 1), z = 2 * (.35 + .25 * (c.m - .5) / 3.5) * w0;
@@ -180,14 +196,28 @@ function frame(t) {
     const mueve = Math.abs(c.x) + Math.abs(c.y) > .4 || Math.abs(c.vx) + Math.abs(c.vy) > 5 || Math.abs(c.r) > .1 || Math.abs(c.vr) > 2;
     if (c.ent && c.y > -4) c.ent = false;
     if (mueve) c.act = true;
-    else if (!c.drag && c.act) { c.x = c.y = c.r = c.vx = c.vy = c.vr = 0; c.act = false; c.el.style.transform = ''; c.el.style.zIndex = ''; c.el.style.setProperty('--lift', 0); }
+    else if (!c.drag && c.act) { c.x = c.y = c.r = c.vx = c.vy = c.vr = 0; c.act = false; reposo(c); }
+    if (c.act) alg = true;
     if (c.act && (mueve || c.drag)) vivo = vivo || mueve;
   }
-  choques();
+  if (alg) choques();
+}
+
+function frame(t) {
+  raf = 0;
+  const dt = Math.min((t - last) / 1000, 1 / 15); last = t;
+  if (t - cur.t > 90) cur.vx = cur.vy = 0;
+  vivo = false;
+  const pasos = Math.max(1, Math.round(dt * 60));
+  for (let k = 0; k < pasos; k++) paso(dt / pasos);
   for (const c of vis) if (c.act) {
+    if (!c.mov) { c.mov = true; c.el.classList.add('mov'); }
     c.el.style.transform = `translate3d(${c.x.toFixed(2)}px,${c.y.toFixed(2)}px,0) rotate(${c.r.toFixed(2)}deg)`;
-    c.el.style.zIndex = 2;
-    c.el.style.setProperty('--lift', Math.min(1, (Math.abs(c.vx) + Math.abs(c.vy) + Math.abs(c.x) + Math.abs(c.y)) / 500).toFixed(2));
+    if (!c.z) { c.el.style.zIndex = 2; c.z = true; }
+    if (c.sh) {
+      const l = Math.round(Math.min(1, (Math.abs(c.vx) + Math.abs(c.vy) + Math.abs(c.x) + Math.abs(c.y)) / 500) * 50) / 50;
+      if (l !== c.lift) { c.sh.style.opacity = l; c.lift = l; }
+    }
   }
   if (vivo) raf = requestAnimationFrame(frame);
 }
@@ -235,8 +265,10 @@ if (!sinMov) {
   sec.addEventListener('focusin', e => { const el = e.target.closest('.tarjeta'); if (el) { el._c.foco = true; wake(); } });
   sec.addEventListener('focusout', e => { const el = e.target.closest('.tarjeta'); if (el) { el._c.foco = el.contains(e.relatedTarget); wake(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else wake(); });
-  new ResizeObserver(() => { medir(); wake(); }).observe(document.body);
-  addEventListener('resize', () => { medir(); wake(); });
+  const remedir = () => { if (ancho() === ultW) return; medir(); wake(); };
+  new ResizeObserver(remedir).observe(document.body);
+  addEventListener('resize', remedir);
+  document.fonts?.ready.then(() => { medir(); });
 }
 
 aplicar();

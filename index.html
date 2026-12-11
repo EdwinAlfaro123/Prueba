@@ -31,16 +31,12 @@
   <symbol id="s-boton" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="currentColor"/><circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/><circle cx="40" cy="40" r="5.5" fill="#14232F"/><circle cx="60" cy="40" r="5.5" fill="#14232F"/><circle cx="40" cy="60" r="5.5" fill="#14232F"/><circle cx="60" cy="60" r="5.5" fill="#14232F"/><path d="M40 40L60 60M60 40L40 60" stroke="#14232F" stroke-width="3" stroke-linecap="round"/></symbol>
   <symbol id="s-etiqueta" viewBox="0 0 120 200"><path d="M20 30H100V170L60 196L20 170Z" fill="currentColor"/><circle cx="60" cy="52" r="9" fill="#EEAEB4"/><path d="M60 52C60 20 90 14 100 0" fill="none" stroke="#14232F" stroke-width="3"/><text x="60" y="118" text-anchor="middle" font-family="Anybody,sans-serif" font-weight="900" font-size="26" fill="#14232F">-25 %</text><path d="M34 136H86M34 148H86" stroke="#14232F" stroke-width="3" stroke-dasharray="10 7"/></symbol>
   <symbol id="s-cinta" viewBox="0 0 400 60"><rect width="400" height="60" rx="4" fill="currentColor"/><path d="M10 0V22M20 0V14M30 0V14M40 0V14M50 0V14M60 0V22M70 0V14M80 0V14M90 0V14M100 0V14M110 0V22M120 0V14M130 0V14M140 0V14M150 0V14M160 0V22M170 0V14M180 0V14M190 0V14M200 0V14M210 0V22M220 0V14M230 0V14M240 0V14M250 0V14M260 0V22M270 0V14M280 0V14M290 0V14M300 0V14M310 0V22M320 0V14M330 0V14M340 0V14M350 0V14M360 0V22M370 0V14M380 0V14M390 0V14" stroke="#14232F" stroke-width="2"/><g font-family="Hanken Grotesk,sans-serif" font-weight="700" font-size="14" fill="#14232F"><text x="4" y="42">0</text><text x="52" y="42">10</text><text x="102" y="42">20</text><text x="152" y="42">30</text><text x="202" y="42">40</text><text x="252" y="42">50</text><text x="302" y="42">60</text><text x="352" y="42">70</text></g></symbol>
-  <g id="s-losa" fill="none" stroke-linecap="round">
-    <path d="M6000 1800C6000 1350 6700 1250 6700 900C6700 550 6000 450 6000 0" stroke="#14232F" stroke-width="30" stroke-dasharray="110 70"/>
-    <path d="M6000 1800C6000 1350 5300 1250 5300 900C5300 550 6000 450 6000 0" stroke="#3F6078" stroke-width="22" stroke-dasharray="110 70"/>
-    <path d="M3600 1800V0M8400 1800V0" stroke="#D17279" stroke-width="18" stroke-dasharray="60 60"/>
-    <path d="M1800 1800C1800 1200 2600 1100 2600 900C2600 700 1800 500 1800 0M10200 1800C10200 1200 9400 1100 9400 900C9400 700 10200 500 10200 0" stroke="#3F6078" stroke-width="16" stroke-dasharray="90 70"/>
-  </g>
 </svg>
 
 <section class="vuelo" aria-label="Promociones">
   <div class="escena">
+    <div class="piso" aria-hidden="true"><div class="plano"></div></div>
+    <div class="niebla" aria-hidden="true"></div>
     <div class="mundo">
       <div class="portada bg-blanco">
         <div class="p-txt">
@@ -48,20 +44,12 @@
           <p>Rebajas de invierno: hasta 25&nbsp;% menos en abrigos, sudaderas y vestidos.</p>
           <a class="btn" href="productos.html?rebajas=1">Ver rebajas</a>
         </div>
-        <div class="p-foto"><img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1000&amp;h=1300&amp;fit=crop&amp;q=75&amp;auto=format" width="1000" height="1300" alt="Mujer con un abrigo color vino" fetchpriority="high"></div>
+        <div class="p-foto"><img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&amp;h=1040&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=480&amp;h=624&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&amp;h=1040&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1200&amp;h=1560&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="(max-width: 759px) 100vw, 46vw" width="1000" height="1300" alt="Mujer con un abrigo color vino" fetchpriority="high" decoding="async"></div>
         <svg class="p-hilvan" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke-linecap="round">
           <defs><clipPath id="c-pag"><rect width="760" height="900"/></clipPath><clipPath id="c-foto"><rect x="760" width="680" height="900"/></clipPath></defs>
           <g clip-path="url(#c-pag)"><path id="hv" d="M-40 780C260 560 420 960 720 760S1060 360 1500 560" stroke="#14232F" stroke-width="7" stroke-dasharray="26 18"/></g>
           <g clip-path="url(#c-foto)"><path d="M-40 780C260 560 420 960 720 760S1060 360 1500 560" stroke="#fff" stroke-width="7" stroke-dasharray="26 18"/></g>
         </svg>
-      </div>
-      <div class="suelo" aria-hidden="true">
-      <div class="losa" style="--k:0"><svg viewBox="3000 0 6000 1800" preserveAspectRatio="none"><use href="#s-losa"/></svg></div>
-      <div class="losa" style="--k:1"><svg viewBox="3000 0 6000 1800" preserveAspectRatio="none"><use href="#s-losa"/></svg></div>
-      <div class="losa" style="--k:2"><svg viewBox="3000 0 6000 1800" preserveAspectRatio="none"><use href="#s-losa"/></svg></div>
-      <div class="losa" style="--k:3"><svg viewBox="3000 0 6000 1800" preserveAspectRatio="none"><use href="#s-losa"/></svg></div>
-      <div class="losa" style="--k:4"><svg viewBox="3000 0 6000 1800" preserveAspectRatio="none"><use href="#s-losa"/></svg></div>
-      <div class="losa" style="--k:5"><svg viewBox="3000 0 6000 1800" preserveAspectRatio="none"><use href="#s-losa"/></svg></div>
       </div>
       <div class="objetos" aria-hidden="true">
       <svg class="obj o-coral" style="--x:-31;--y:-14;--z:-250;--w:120px;--r:-10deg" data-z="-250" viewBox="0 0 100 100"><use href="#s-boton"/></svg>
@@ -79,7 +67,7 @@
       <article class="banner b-azul" style="--n:1;--lado:-1" aria-labelledby="t-b1">
         <div class="perch" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M5 100 L50 4 M95 100 L50 4"/></svg></div>
         <div class="cara bg-azul">
-          <div class="b-foto"><img src="https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=900&amp;h=1200&amp;fit=crop&amp;q=75&amp;auto=format" width="900" height="1200" alt="Abrigo camel largo, abotonado, sobre fondo claro"></div>
+          <div class="b-foto"><img src="https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=800&amp;h=1067&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=480&amp;h=640&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=800&amp;h=1067&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=1200&amp;h=1600&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="(max-width: 759px) 86vw, 50vw" width="900" height="1200" alt="Abrigo camel largo, abotonado, sobre fondo claro" decoding="async"></div>
           <div class="b-txt">
             <h2 id="t-b1">Abrigo camel</h2>
             <p class="cifra"><span class="sr-only">Ahora </span>$2,490</p>
@@ -92,7 +80,7 @@
       <article class="banner b-salvia" style="--n:2;--lado:1" aria-labelledby="t-b2">
         <i class="poste poste--i" aria-hidden="true"></i><i class="poste poste--d" aria-hidden="true"></i>
         <div class="cara bg-salvia">
-          <div class="marco"><img src="https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=700&amp;h=940&amp;fit=crop&amp;q=75&amp;auto=format" width="700" height="940" alt="Vestido de mezclilla azul"></div>
+          <div class="marco"><img src="https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=800&amp;h=1074&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=480&amp;h=645&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=800&amp;h=1074&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=1200&amp;h=1611&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="(max-width: 759px) 42vw, 26vw" width="700" height="940" alt="Vestido de mezclilla azul" decoding="async"></div>
           <div class="b-txt">
             <h2 id="t-b2">24&nbsp;% menos en vestido de mezclilla</h2>
             <p class="precios"><span class="antes">Antes <s>$1,290</s></span> <span class="ahora"><span class="sr-only">Ahora </span>$980</span></p>
@@ -104,7 +92,7 @@
       <article class="banner b-coral" style="--n:3;--lado:-1" aria-labelledby="t-b3">
         <div class="perch" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M5 100 L50 4 M95 100 L50 4"/></svg></div>
         <div class="cara bg-coral">
-          <div class="b-foto"><img src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=1400&amp;h=760&amp;fit=crop&amp;q=75&amp;auto=format" width="1400" height="760" alt="Sudadera blanca de punto grueso"></div>
+          <div class="b-foto"><img src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&amp;h=434&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=480&amp;h=261&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&amp;h=434&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=1200&amp;h=651&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="(max-width: 759px) 86vw, 90vw" width="1400" height="760" alt="Sudadera blanca de punto grueso" decoding="async"></div>
           <div class="b-txt">
             <h2 id="t-b3">Sudadera blanca, $590</h2>
             <p class="antes">Antes <s>$790</s></p>
@@ -128,7 +116,7 @@
           <h2 id="t-rebajas">Lo rebajado esta semana</h2>
           <i class="hilvan" aria-hidden="true"></i>
         </div>
-        <div class="fp-fotos" aria-hidden="true"><img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500&amp;h=700&amp;fit=crop&amp;q=75&amp;auto=format" width="500" height="700" alt=""><img src="https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=500&amp;h=700&amp;fit=crop&amp;q=75&amp;auto=format" width="500" height="700" alt=""><img src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=500&amp;h=700&amp;fit=crop&amp;q=75&amp;auto=format" width="500" height="700" alt=""><img src="https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=500&amp;h=700&amp;fit=crop&amp;q=75&amp;auto=format" width="500" height="700" alt=""></div>
+        <div class="fp-fotos" aria-hidden="true"><img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800&amp;h=1120&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=480&amp;h=672&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800&amp;h=1120&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=1200&amp;h=1680&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="25vw" width="500" height="700" alt="" decoding="async"><img src="https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=800&amp;h=1120&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=480&amp;h=672&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=800&amp;h=1120&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=1200&amp;h=1680&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="25vw" width="500" height="700" alt="" decoding="async"><img src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&amp;h=1120&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=480&amp;h=672&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&amp;h=1120&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=1200&amp;h=1680&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="25vw" width="500" height="700" alt="" decoding="async"><img src="https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=800&amp;h=1120&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=480&amp;h=672&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=800&amp;h=1120&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=1200&amp;h=1680&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="25vw" width="500" height="700" alt="" decoding="async"></div>
       </div>
 
     </div>
@@ -138,26 +126,26 @@
 <section class="rebajas bg-blanco" aria-labelledby="t-rebajas">
   <div class="wrap rb-grid">
     <a class="rb rb--grande" href="productos.html?tipo=Abrigos">
-      <img src="https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=1000&amp;h=1250&amp;fit=crop&amp;q=75&amp;auto=format" width="1000" height="1250" loading="lazy" alt="Abrigo camel largo">
+      <img src="https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=800&amp;h=1000&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=480&amp;h=600&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=800&amp;h=1000&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=1200&amp;h=1500&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="(max-width: 759px) 100vw, 58vw" width="1000" height="1250" loading="lazy" alt="Abrigo camel largo" decoding="async">
       <span class="rb-info"><span class="rb-nombre">Abrigo camel</span><span class="rb-precio"><span class="sr-only">Antes </span><s>$2,990</s> <span class="sr-only">ahora</span> <strong>$2,490</strong></span></span>
     </a>
     <a class="rb rb--vestido" href="productos.html?tipo=Vestidos">
-      <img src="https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=700&amp;h=930&amp;fit=crop&amp;q=75&amp;auto=format" width="700" height="930" loading="lazy" alt="Vestido de mezclilla azul">
+      <img src="https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=800&amp;h=1063&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=480&amp;h=638&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=800&amp;h=1063&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=1200&amp;h=1594&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="(max-width: 759px) 78vw, 30vw" width="700" height="930" loading="lazy" alt="Vestido de mezclilla azul" decoding="async">
       <span class="rb-info"><span class="rb-nombre">Vestido de mezclilla</span><span class="rb-precio"><span class="sr-only">Antes </span><s>$1,290</s> <span class="sr-only">ahora</span> <strong>$980</strong></span></span>
     </a>
     <a class="rb rb--sudadera" href="productos.html?tipo=Tejidos">
-      <img src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=600&amp;h=600&amp;fit=crop&amp;q=75&amp;auto=format" width="600" height="600" loading="lazy" alt="Sudadera blanca">
+      <img src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&amp;h=800&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=480&amp;h=480&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&amp;h=800&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=1200&amp;h=1200&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="(max-width: 759px) 46vw, 19vw" width="600" height="600" loading="lazy" alt="Sudadera blanca" decoding="async">
       <span class="rb-info"><span class="rb-nombre">Sudadera blanca</span><span class="rb-precio"><span class="sr-only">Antes </span><s>$790</s> <span class="sr-only">ahora</span> <strong>$590</strong></span></span>
     </a>
     <a class="rb rb--bomber" href="productos.html?tipo=Abrigos">
-      <img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=1000&amp;h=640&amp;fit=crop&amp;q=75&amp;auto=format" width="1000" height="640" loading="lazy" alt="Bomber color ladrillo">
+      <img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800&amp;h=512&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=480&amp;h=307&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800&amp;h=512&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=1200&amp;h=768&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="(max-width: 759px) 100vw, 40vw" width="1000" height="640" loading="lazy" alt="Bomber color ladrillo" decoding="async">
       <span class="rb-info"><span class="rb-nombre">Bomber ladrillo</span><span class="rb-precio"><span class="sr-only">Antes </span><s>$1,690</s> <span class="sr-only">ahora</span> <strong>$1,290</strong></span></span>
     </a>
   </div>
 </section>
 
 <section class="probar bg-azul" aria-labelledby="t-probar">
-  <div class="pr-foto"><img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1000&amp;h=900&amp;fit=crop&amp;q=75&amp;auto=format" width="1000" height="900" loading="lazy" alt="Perchero con prendas claras"></div>
+  <div class="pr-foto"><img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&amp;h=720&amp;fit=crop&amp;q=75&amp;auto=format" srcset="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=480&amp;h=432&amp;fit=crop&amp;q=75&amp;auto=format 480w, https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&amp;h=720&amp;fit=crop&amp;q=75&amp;auto=format 800w, https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1200&amp;h=1080&amp;fit=crop&amp;q=75&amp;auto=format 1200w" sizes="(max-width: 759px) 100vw, 50vw" width="1000" height="900" loading="lazy" alt="Perchero con prendas claras" decoding="async"></div>
   <div class="pr-txt">
     <h2 id="t-probar">Ven a probártelo</h2>
     <p>Estamos en la Roma Norte, de lunes a sábado.</p>

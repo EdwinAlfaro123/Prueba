@@ -66,13 +66,18 @@ html:not(.js) .barra { display: none; }
   position: relative; isolation: isolate; display: flex; flex-direction: column;
   padding: 44px 12px 16px; background: var(--blanco); border-radius: 6px;
   box-shadow: 0 1px 2px rgba(20, 35, 47, .28);
-  will-change: transform;
 }
+.tarjeta.mov { will-change: transform; }
 .tarjeta[hidden] { display: none; }
-.tarjeta::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 6px;
+.sombra {
+  position: absolute; inset: 0; z-index: -1; border-radius: 6px;
   box-shadow: 0 26px 38px -8px rgba(20, 35, 47, .5);
-  opacity: var(--lift, 0); pointer-events: none;
+  opacity: 0; pointer-events: none;
+}
+.tarjeta.mov .sombra { will-change: opacity; }
+@media (max-width: 899px) {
+  .tarjeta { content-visibility: auto; contain-intrinsic-size: auto 770px; }
+  .tarjeta.mov { content-visibility: visible; }
 }
 /* Ojal con hilo de hilván */
 .ojal {
